@@ -5,7 +5,7 @@
 export const AppConfig = {
   app: {
     name: 'Anime Stream',
-    version: '1.4.2',
+    version: '1.4.3',
     description: 'Minimalist, high-performance streaming & manga client'
   },
   api: {
@@ -14,7 +14,7 @@ export const AppConfig = {
      * When hosted on the same origin (e.g., Nginx), empty string uses relative paths.
      * Can be dynamically overridden via query string `?backend=https://...` or Storage.
      */
-    defaultBaseUrl: 'https://planets-gym-postcards-lighter.trycloudflare.com',
+    defaultBaseUrl: 'https://bikini-years-leave-pairs.trycloudflare.com',
     endpoints: {
       videosIndex: '/videos/'
     },

@@ -413,8 +413,9 @@ export class CatalogController {
       if (this.el.mangaDetailCover) this.el.mangaDetailCover.src = manga.coverUrl;
     }
 
-    // Check if chapters need to be fetched
-    if (!this.mangaChaptersMap.has(mangaId) && typeof this.onFetchMangaChapters === 'function') {
+    // Check if chapters need to be fetched (retry if empty)
+    const cachedChapters = this.mangaChaptersMap.get(mangaId);
+    if ((!cachedChapters || cachedChapters.length === 0) && typeof this.onFetchMangaChapters === 'function') {
       if (this.el.mangaChaptersList) {
         this.el.mangaChaptersList.innerHTML = '<div class="empty-state">Cargando capítulos del manga...</div>';
       }

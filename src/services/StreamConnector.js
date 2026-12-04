@@ -26,6 +26,11 @@ export class StreamConnector {
    * @returns {string}
    */
   getBaseUrl() {
+    const host = window.location.hostname;
+    if (host === '192.168.16.19' || host.endsWith('.trycloudflare.com')) {
+      return '';
+    }
+
     if (AppConfig.api.defaultBaseUrl) {
       return AppConfig.api.defaultBaseUrl.replace(/\/+$/, '');
     }
