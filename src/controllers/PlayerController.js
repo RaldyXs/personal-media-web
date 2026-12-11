@@ -50,9 +50,13 @@ export class PlayerController {
     if (!mediaItem) return;
     this.activeItem = mediaItem;
     this._hideError();
-    this._showLoader();
 
     const currentSession = ++this._loadSessionId;
+
+    if (this._pendingMetaHandler) {
+      this.video.removeEventListener('loadedmetadata', this._pendingMetaHandler);
+      this._pendingMetaHandler = null;
+    }
 
     // 1. Reset current player pipeline safely
     this.video.pause();
@@ -64,13 +68,20 @@ export class PlayerController {
       this.video.removeAttribute('poster');
     }
 
+    if (autoPlay) {
+      this._showLoader();
+    } else {
+      this._hideLoader();
+    }
+
     // 3. Set source and force fresh load to clear previous buffer and stale readyState
     this.video.src = mediaItem.streamUrl;
     this.video.load();
 
     // 4. One-time listener for metadata of this specific media item
-    const onLoadedMetadata = () => {
+    this._pendingMetaHandler = () => {
       if (this._loadSessionId !== currentSession) return;
+      this._pendingMetaHandler = null;
 
       const savedTime = this.storage.getNumber(
         `${AppConfig.storageKeys.itemProgressPrefix}${mediaItem.id}`,
@@ -87,14 +98,28 @@ export class PlayerController {
         }
       }
 
-      if (autoPlay) {
+      if (autoPlay && this.video.paused) {
         this.video.play().catch(err => {
           console.log('[PlayerController] Autoplay diferido a interacción de usuario:', err?.name);
+          this._hideLoader();
         });
       }
     };
 
-    this.video.addEventListener('loadedmetadata', onLoadedMetadata, { once: true });
+    this.video.addEventListener('loadedmetadata', this._pendingMetaHandler, { once: true });
+
+    // Start play synchronously inside click gesture when possible (crucial for iOS Safari/Brave)
+    if (autoPlay) {
+      const playPromise = this.video.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(err => {
+          if (err?.name !== 'AbortError') {
+            console.log('[PlayerController] Reproducción diferida:', err?.name);
+            this._hideLoader();
+          }
+        });
+      }
+    }
 
     // Persist as last played
     this.storage.set(AppConfig.storageKeys.lastPlayedItem, mediaItem.id);
@@ -115,6 +140,7 @@ export class PlayerController {
    * Pauses media playback safely.
    */
   pause() {
+    this._hideLoader();
     if (this.video && !this.video.paused) {
       this.video.pause();
     }
@@ -153,7 +179,9 @@ export class PlayerController {
   _bindEvents() {
     this.video.addEventListener('play', () => {
       this._hideError();
-      this._hideLoader();
+      if (this.video.readyState >= 3) {
+        this._hideLoader();
+      }
       this._emitState({ isPlaying: true, item: this.activeItem });
     });
 
@@ -163,15 +191,20 @@ export class PlayerController {
     });
 
     this.video.addEventListener('pause', () => {
+      this._hideLoader();
       this._emitState({ isPlaying: false, item: this.activeItem });
     });
 
     this.video.addEventListener('waiting', () => {
-      this._showLoader();
+      if (!this.video.paused && !this.video.ended && this.video.readyState < 3) {
+        this._showLoader();
+      }
     });
 
-    this.video.addEventListener('canplay', () => {
-      this._hideLoader();
+    ['loadeddata', 'canplay', 'canplaythrough', 'seeked'].forEach(evt => {
+      this.video.addEventListener(evt, () => {
+        this._hideLoader();
+      });
     });
 
     this.video.addEventListener('error', () => {

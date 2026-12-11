@@ -79,19 +79,34 @@ export class MangaReaderController {
         throw new Error('PDF.js library is not loaded');
       }
 
-      const buffer = await this._fetchChapterBuffer(chapter.streamUrl, (pct, received, total) => {
-        const mbReceived = (received / (1024 * 1024)).toFixed(1);
-        const mbTotal = total > 0 ? (total / (1024 * 1024)).toFixed(1) : '?';
-        this._showLoader(true, `Descargando: ${pct}% (${mbReceived} MB / ${mbTotal} MB)`, pct);
-      });
+      const isLargePdf = (chapter.size || 0) > 20 * 1024 * 1024;
+      let loadingTask;
 
-      this._showLoader(true, 'Renderizando páginas...', 100);
+      if (isLargePdf) {
+        this._showLoader(true, 'Abriendo capítulo en streaming...', 100);
+        loadingTask = window.pdfjsLib.getDocument({
+          url: chapter.streamUrl,
+          rangeChunkSize: 262144,
+          disableAutoFetch: true,
+          disableStream: false,
+          cMapUrl: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/cmaps/',
+          cMapPacked: true
+        });
+      } else {
+        const buffer = await this._fetchChapterBuffer(chapter.streamUrl, (pct, received, total) => {
+          const mbReceived = (received / (1024 * 1024)).toFixed(1);
+          const mbTotal = total > 0 ? (total / (1024 * 1024)).toFixed(1) : '?';
+          this._showLoader(true, `Descargando: ${pct}% (${mbReceived} MB / ${mbTotal} MB)`, pct);
+        });
 
-      const loadingTask = window.pdfjsLib.getDocument({
-        data: buffer,
-        cMapUrl: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/cmaps/',
-        cMapPacked: true
-      });
+        this._showLoader(true, 'Renderizando páginas...', 100);
+
+        loadingTask = window.pdfjsLib.getDocument({
+          data: buffer,
+          cMapUrl: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/cmaps/',
+          cMapPacked: true
+        });
+      }
 
       this.pdfDoc = await loadingTask.promise;
       this.totalPages = this.pdfDoc.numPages;
@@ -560,6 +575,7 @@ export class MangaReaderController {
     const currentIndex = this.allChapters.findIndex(c => c.id === this.currentChapter?.id);
     if (currentIndex >= 0 && currentIndex < this.allChapters.length - 1) {
       const nextChap = this.allChapters[currentIndex + 1];
+      if ((nextChap.size || 0) > 20 * 1024 * 1024) return;
       const preloader = () => {
         this._fetchChapterBuffer(nextChap.streamUrl, null)
           .catch(() => {});

@@ -1,10 +1,10 @@
-import { AppConfig } from './config/app.config.js?v=1.4.4';
-import { StorageService } from './services/StorageService.js?v=1.4.4';
-import { StreamConnector } from './services/StreamConnector.js?v=1.4.4';
-import { MediaRepository } from './services/MediaRepository.js?v=1.4.4';
-import { PlayerController } from './controllers/PlayerController.js?v=1.4.4';
-import { CatalogController } from './controllers/CatalogController.js?v=1.4.4';
-import { MangaReaderController } from './controllers/MangaReaderController.js?v=1.4.4';
+import { AppConfig } from './config/app.config.js?v=1.4.5';
+import { StorageService } from './services/StorageService.js?v=1.4.5';
+import { StreamConnector } from './services/StreamConnector.js?v=1.4.5';
+import { MediaRepository } from './services/MediaRepository.js?v=1.4.5';
+import { PlayerController } from './controllers/PlayerController.js?v=1.4.5';
+import { CatalogController } from './controllers/CatalogController.js?v=1.4.5';
+import { MangaReaderController } from './controllers/MangaReaderController.js?v=1.4.5';
 
 /**
  * AppBootstrap
@@ -98,8 +98,13 @@ export class AppBootstrap {
         backToMangaBtn
       },
       (selectedMedia) => {
-        // Video Selection Handler
-        playerController.loadMedia(selectedMedia, true);
+        // Video Selection Handler: avoid resetting stream if already loaded and just returning to same series
+        const alreadyLoaded = playerController.activeItem?.id === selectedMedia.id && Boolean(videoElement.getAttribute('src'));
+        if (!alreadyLoaded) {
+          playerController.loadMedia(selectedMedia, true);
+        } else if (videoElement.paused) {
+          videoElement.play().catch(() => {});
+        }
         catalogController.setActive(selectedMedia.id, true);
         AppBootstrap._updateNowPlaying(selectedMedia, { nowTitle, nowSubtitle, downloadBtn });
       },
@@ -160,13 +165,12 @@ export class AppBootstrap {
 
     // 7. Initial Data Load (Parallel)
     try {
-      // Load Anime Catalog
+      // Load Anime Catalog (do NOT preload MP4 stream until user opens a series)
       const animePromise = mediaRepository.getMediaItems().then(items => {
         catalogController.setItems(items);
         if (items.length > 0) {
           const lastPlayedId = storageService.get(AppConfig.storageKeys.lastPlayedItem);
           const initialItem = items.find(i => i.id === lastPlayedId) || items[0];
-          playerController.loadMedia(initialItem, false);
           catalogController.setActive(initialItem.id, false);
           AppBootstrap._updateNowPlaying(initialItem, { nowTitle, nowSubtitle, downloadBtn });
         } else {

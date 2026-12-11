@@ -172,8 +172,9 @@ export class CatalogController {
 
     if (autoPlayFirst) {
       const seriesEpisodes = this.items.filter(i => (i.seriesId || i.series.toLowerCase().replace(/\s+/g, '-')) === seriesId);
-      if (seriesEpisodes.length > 0 && (!this.activeId || !seriesEpisodes.some(e => e.id === this.activeId))) {
-        this.onSelect(seriesEpisodes[0]);
+      if (seriesEpisodes.length > 0) {
+        const activeInSeries = seriesEpisodes.find(e => e.id === this.activeId);
+        this.onSelect(activeInSeries || seriesEpisodes[0]);
       }
     }
   }
