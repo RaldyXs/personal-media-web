@@ -1,6 +1,6 @@
 # Sync Hunter x Hunter PDFs from local download folder to Linux server
 $localDir = "C:\Users\jfper\Downloads\Hunter x Hunter (PDF)"
-$remoteHost = "joseph@192.168.16.19"
+$remoteHost = "joseph@192.168.16.9"
 $remoteDir = "/home/joseph/anime-stream/videos/mangas/hunter-x-hunter"
 
 Write-Host "Fetching existing files on server..." -ForegroundColor Cyan

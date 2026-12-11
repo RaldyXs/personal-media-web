@@ -1,10 +1,10 @@
-import { AppConfig } from './config/app.config.js?v=1.4.3';
-import { StorageService } from './services/StorageService.js?v=1.4.3';
-import { StreamConnector } from './services/StreamConnector.js?v=1.4.3';
-import { MediaRepository } from './services/MediaRepository.js?v=1.4.3';
-import { PlayerController } from './controllers/PlayerController.js?v=1.4.3';
-import { CatalogController } from './controllers/CatalogController.js?v=1.4.3';
-import { MangaReaderController } from './controllers/MangaReaderController.js?v=1.4.3';
+import { AppConfig } from './config/app.config.js?v=1.4.4';
+import { StorageService } from './services/StorageService.js?v=1.4.4';
+import { StreamConnector } from './services/StreamConnector.js?v=1.4.4';
+import { MediaRepository } from './services/MediaRepository.js?v=1.4.4';
+import { PlayerController } from './controllers/PlayerController.js?v=1.4.4';
+import { CatalogController } from './controllers/CatalogController.js?v=1.4.4';
+import { MangaReaderController } from './controllers/MangaReaderController.js?v=1.4.4';
 
 /**
  * AppBootstrap

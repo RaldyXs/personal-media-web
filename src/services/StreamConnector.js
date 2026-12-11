@@ -27,7 +27,8 @@ export class StreamConnector {
    */
   getBaseUrl() {
     const host = window.location.hostname;
-    if (host === '192.168.16.19' || host.endsWith('.trycloudflare.com')) {
+    const isLanIp = /^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host);
+    if (isLanIp || host.endsWith('.trycloudflare.com')) {
       return '';
     }
 
